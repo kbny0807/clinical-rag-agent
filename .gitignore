@@ -11,3 +11,10 @@ __pycache__/
 # Virtual environments (if created locally)
 env/
 venv/
+
+# Ignore unrelated local scripts and editor settings
+.vscode/
+PLATE.manifest
+PLATE.py
+ScriptIcon.svg
+test_env.py
