@@ -1,0 +1,13 @@
+# Secrets and environment variables
+.env
+
+# Vector store cache
+faiss_cme_index/
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Virtual environments (if created locally)
+env/
+venv/
