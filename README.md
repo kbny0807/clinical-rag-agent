@@ -17,13 +17,5 @@ An evidence-based conversational assistant designed for healthcare workflows. Th
 
 1. **Clone the repository:**
    ```bash
-   git clone [https://github.com/YOUR_USERNAME/clinical-rag-agent.git](https://github.com/YOUR_USERNAME/clinical-rag-agent.git)
+   git clone [https://github.com/kbny0807/clinical-rag-agent.git](https://github.com/kbny0807/clinical-rag-agent.git)
    cd clinical-rag-agent
-
-conda create -n ai_env python=3.11 -y
-conda activate ai_env
-pip install -r requirements.txt
-
-GROQ_API_KEY=your_groq_api_key_here
-
-python healthcare_agent.py
