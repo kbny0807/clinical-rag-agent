@@ -87,19 +87,6 @@ Copy `.env.example` to `.env` and add your real Groq API key:
 cp .env.example .env
 ```
 
-## Before pushing to GitHub
-
-- `.gitignore` excludes `.env` (your real API key), the `faiss_cme_index/`
-  folders (large, regeneratable), and `data/guidelines/*.pdf` (source
-  PDFs — some may be under journal copyright; don't commit them, note
-  in your repo how to source them instead)
-- `requirements.txt` pins `numpy<2.0.0` since `faiss-cpu==1.8.0` was
-  built against the NumPy 1.x ABI and can break on a fresh install that
-  pulls NumPy 2.x for an unrelated dependency
-- Double check `git status` before your first commit — a `.env` file
-  created before `.gitignore` existed can still get committed once and
-  stay in history even after you add it to `.gitignore` later
-
 ## Project structure
 
 - `rag_engine.py` — core RAG logic (index building, retrieval, the LLM
