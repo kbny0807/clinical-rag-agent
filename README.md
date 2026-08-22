@@ -20,58 +20,6 @@ candidate chunk with its similarity score, source file, and full text.
 This turns "the model is wrong somehow" into "here is exactly what the
 model saw."
 
-**What the evidence showed:** for the question *"What is the first-line
-pharmacologic treatment for seasonal allergic rhinitis?"*, the top-ranked
-retrieved chunks were:
-
-1. A raw bibliography entry — a numbered list of citation records like
-   `"279. Meltzer EO, Malmstrom K, Lu S, et al. ... J Allergy Clin
-   Immunol. 2000;105:917-922."`
-2. A bare section heading with no body text: `"Definition of uncontrolled
-   allergic rhinitis"`
-3. Another bibliography entry
-
-Three of the top handful of chunks were structurally present in the PDF
-but contentless for answering questions. The actual answer-bearing
-passage — a paragraph discussing intranasal corticosteroids as
-first-line therapy — was being retrieved, but ranked outside the top-k,
-crowded out by noise.
-
-**Why this is a non-obvious failure mode:** bibliography text is
-*lexically* dense with exactly the terms a clinical question uses (drug
-names, "allergic rhinitis," years, journal names), so it scores
-deceptively high on embedding similarity despite carrying zero clinical
-guidance. Short headings score artificially high too, since there's no
-surrounding text to dilute the match. Neither of these is a bug in the
-embedding model or a prompt issue — it's a chunking-quality problem that
-only becomes visible when you inspect retrieval directly rather than
-just reading final answers.
-
-**The fix:** a content-level filter applied after chunking, using two
-heuristics — chunks under 150 characters (catches bare headings/table
-captions), and chunks matching a reference-list pattern (2+ instances of
-`Year;Volume:Pages` citation formatting or numbered reference entries).
-Both are dropped before they ever reach the FAISS index.
-
-**Verification, not assumption:** after rebuilding the index, I re-ran
-`debug_retrieve` on the same question and confirmed the similarity
-scores changed (proving the index actually changed) and the top results
-were now real prose, not bibliography noise. `/chat` on the same
-question then answered correctly and citing a real source — without
-needing any category filter as a workaround. I then verified multi-turn
-session memory separately by asking a follow-up question ("How does
-that specific dosage change if the patient weighs more than 30kg?")
-that only makes sense with conversation context, and confirmed the
-agent correctly resolved "that specific dosage" back to the epinephrine
-dose from the prior turn and computed the weight-based threshold
-correctly.
-
-**Takeaway:** "the RAG pipeline works" isn't verifiable by reading
-answers alone — confident-sounding wrong answers and confident-sounding
-right answers look identical from the outside. Building a retrieval-only
-debug path, and treating "it looks right" as a hypothesis to verify
-rather than a conclusion, is what actually found and fixed this.
-
 ## Setup
 
 ```bash
@@ -110,10 +58,6 @@ Two fixes are now in place:
 - New builds save to a temporary folder first, then swap it into place
   only once complete — so a crash mid-save can no longer leave a
   half-written index behind.
-
-If you hit this error with the old code, just delete the
-`faiss_cme_index` folder manually and rebuild — it'll be self-healing
-from here on.
 
 ### Troubleshooting: `[WinError 5] Access is denied` on rebuild
 
@@ -297,38 +241,8 @@ python debug_retrieval.py "What is the first-line pharmacologic treatment for se
   instruction wording itself.
 - No auth on this endpoint either — same caveat as `/admin/rebuild`.
 
-## What changed from the first draft
 
-- **Junk filtering**: covers, editorial boards, CME calendars, tables of
-  contents are skipped automatically (see `JUNK_PATTERNS` — extend it as
-  you find more junk in your 57 files)
-- **Category tagging**: each chunk gets a `category` metadata field based
-  on filename, enabling filtered retrieval
-- **`--rebuild` flag**: fixes the original bug where an existing index
-  silently ignored new/changed PDFs
-- **Env check**: fails fast with a clear message if `GROQ_API_KEY` is missing
-- **Inline citations**: the prompt asks the model to cite `(Source:
-  filename.pdf)` next to clinical facts, not just list sources after
-- **Conversation memory**: keeps the last 3 Q&A turns and feeds them back
-  in, so follow-up questions work ("what about in children?" after asking
-  about adult dosing)
-- **Model swap**: now uses `openai/gpt-oss-120b` on Groq (was
-  `llama-3.3-70b-versatile`) — no requirements.txt change needed, both
-  are served through the same `langchain-groq` package
-- **FastAPI service**: RAG logic extracted into `rag_engine.py` and
-  reused by both `main.py` (CLI) and `app.py` (HTTP service). The index
-  now loads once at process startup instead of per-invocation, and
-  `/chat` supports session-based multi-turn memory over HTTP.
-- **Chunk-level content filtering** (fixes false "I do not know"
-  answers caused by bibliography/heading chunk contamination — see the
-  "Engineering deep dive" section above for the full debugging story).
-  `load_and_tag_documents()` now drops chunks under 150 characters and
-  chunks matching a reference-list heuristic before they reach the
-  index. **You must run with `--rebuild` (CLI) or hit `POST
-  /admin/rebuild` once to apply this to an existing index** — it only
-  affects newly-built indexes, not one already saved to disk.
-
-## Next steps to consider
+## Future improvements
 
 - Add a short eval set (10-15 known Q&A pairs) to check retrieval quality
   objectively, especially once you compare `--category` filtered vs
