@@ -5,21 +5,6 @@ from a 53-document corpus of allergy/immunology guidelines and research
 literature, with cited sources, session-based multi-turn memory, and a
 FastAPI interface.
 
-## Engineering deep dive: diagnosing a silent retrieval failure
-
-**The symptom:** the agent correctly said "I do not know" for real
-clinical questions — the kind of answer you'd expect it to be able to
-give, since the relevant guideline was in the corpus. That's the
-frustrating failure mode in RAG systems: no stack trace, no error, just
-a wrong-feeling answer with no obvious cause.
-
-**Building a diagnostic tool instead of guessing:** rather than tweaking
-the prompt or the embedding model blind, I added a `debug_retrieve`
-endpoint that runs retrieval only — no LLM call — and returns each
-candidate chunk with its similarity score, source file, and full text.
-This turns "the model is wrong somehow" into "here is exactly what the
-model saw."
-
 ## Setup
 
 ```bash
