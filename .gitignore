@@ -1,20 +1,23 @@
-# Secrets and environment variables
+# Environment & Secrets
 .env
+.env.*
+!.env.example
 
-# Vector store cache
-faiss_cme_index/
-
-# Python cache files
+# Python
 __pycache__/
-*.pyc
-
-# Virtual environments (if created locally)
-env/
+*.py[cod]
 venv/
+env/
 
-# Ignore unrelated local scripts and editor settings
+# Vector Store & Cache
+faiss_cme_index/
+faiss_cme_index__building/
+
+# OS / Editor files
 .vscode/
-PLATE.manifest
-PLATE.py
-ScriptIcon.svg
-test_env.py
+.DS_Store
+
+# Source PDFs — large, regeneratable from your own copies, and some may
+# be under journal copyright. Don't commit them; document in the README
+# how to source them instead.
+data/guidelines/*.pdf
